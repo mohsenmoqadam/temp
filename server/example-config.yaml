@@ -1,0 +1,11 @@
+http_listen: "0.0.0.0:8080"
+tunnel_listen: "0.0.0.0:7000"
+networks:
+  - name: "demo-net"
+    token: "demo-token"
+    cidr: "10.10.0.0/24"
+    clients:
+      - id: "tehran"
+        address: "10.10.0.2"
+      - id: "berlin"
+        address: "10.10.0.3"

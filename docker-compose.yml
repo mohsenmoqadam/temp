@@ -1,0 +1,108 @@
+services:
+  server:
+    build:
+      context: /home/mohsen/Codes/TMP/temp
+    command:
+      - bash
+      - -lc
+      - /usr/local/cargo/bin/cargo run -p server -- server/example-config.yaml
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          curl -sSf -X POST
+          -H 'Content-Type: application/json'
+          -d '{"token":"demo-token","client_id":"tehran"}'
+          http://127.0.0.1:8080/register
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    environment:
+      PATH: "/usr/local/cargo/bin:/usr/local/rustup/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      RUST_LOG: info
+    working_dir: /workspace
+    volumes:
+      - /home/mohsen/Codes/TMP/temp:/workspace
+      - cargo-target:/workspace/target
+      - cargo-registry:/usr/local/cargo/registry
+    ports:
+      - "8080:8080"
+      - "7000:7000"
+
+  client_tehran:
+    build:
+      context: /home/mohsen/Codes/TMP/temp
+    depends_on:
+      server:
+        condition: service_healthy
+    command:
+      - bash
+      - -lc
+      - |
+        until curl -sf -X POST http://server:8080/register \
+          -H 'Content-Type: application/json' \
+          -d '{"token":"demo-token","client_id":"tehran"}' >/dev/null; do
+          echo "waiting for server...";
+          sleep 1;
+        done;
+        /usr/local/cargo/bin/cargo run -p client -- \
+          --server http://server:8080 \
+          --tunnel server:7000 \
+          --token demo-token \
+          --client-id tehran \
+          --interface tun-tehran
+    working_dir: /workspace
+    environment:
+      PATH: "/usr/local/cargo/bin:/usr/local/rustup/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      RUST_LOG: info
+    volumes:
+      - /home/mohsen/Codes/TMP/temp:/workspace
+      - cargo-target:/workspace/target
+      - cargo-registry:/usr/local/cargo/registry
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+
+  client_berlin:
+    build:
+      context: /home/mohsen/Codes/TMP/temp
+    depends_on:
+      server:
+        condition: service_healthy
+    command:
+      - bash
+      - -lc
+      - |
+        until curl -sf -X POST http://server:8080/register \
+          -H 'Content-Type: application/json' \
+          -d '{"token":"demo-token","client_id":"berlin"}' >/dev/null; do
+          echo "waiting for server...";
+          sleep 1;
+        done;
+        /usr/local/cargo/bin/cargo run -p client -- \
+          --server http://server:8080 \
+          --tunnel server:7000 \
+          --token demo-token \
+          --client-id berlin \
+          --interface tun-berlin
+    working_dir: /workspace
+    environment:
+      PATH: "/usr/local/cargo/bin:/usr/local/rustup/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      RUST_LOG: info
+    volumes:
+      - /home/mohsen/Codes/TMP/temp:/workspace
+      - cargo-target:/workspace/target
+      - cargo-registry:/usr/local/cargo/registry
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+
+volumes:
+  cargo-target:
+  cargo-registry:
+

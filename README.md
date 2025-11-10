@@ -145,6 +145,30 @@ The clients rely on `/dev/net/tun`, so Docker containers must run with `--privil
 
 ---
 
+### Docker Compose workflow
+
+You can launch the control-plane server and two clients with a single command by using the included `docker-compose.yml`:
+
+1. Build the shared Rust image once (installs `iproute2`, `iputils-ping`, and `curl`, and seeds Cargo caches):
+   ```bash
+   docker compose build
+   ```
+2. Bring up the full stack—Compose spawns the server plus both clients, reusing the host source tree via bind mounts:
+   ```bash
+   docker compose up
+   ```
+   The client containers wait until the control plane accepts registrations before they configure their tunnels.
+3. Run connectivity checks from within either client container:
+   ```bash
+   docker compose exec client_tehran ping 10.10.0.3
+   ```
+4. When finished, stop the processes and clean up the ephemeral containers/networks:
+   ```bash
+   docker compose down
+   ```
+
+---
+
 ### Next steps
 
 - Replace the TCP tunnel with WireGuard or QUIC for strong encryption.
